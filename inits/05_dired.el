@@ -46,9 +46,12 @@
           ("f" . my/dired-sort-toggle-key)      ; 軸: 名前 ⇄ 更新時間 (昇降順は保つ)
           ("M-f" . my/dired-sort-toggle-reverse) ; 今の軸の昇順 / 降順
           ("e" . my/dired-toggle-dotfiles) ; "." 始まりの表示切替
-          ;; 拡張子で外部アプリ / ブラウザへ振り分けているので、その打ち消し。
+          ;; 拡張子で外部アプリへ振り分けているので、その打ち消し。
           ;; v は dired-view-file だったが、プレビューは z (peep-dired) が担う。
           ("v" . my/dired-open-in-emacs) ; 振り分けを無視して Emacs で開く
+          ;; 標準の W (browse-url-of-dired-file) は browse-url 経由で、mac では
+          ;; .md がエディタに、リモートは 2 つ目から ftp:// になる。名指しで送る版に替える
+          ("W" . my/open-in-browser-dwim) ; ブラウザで開く (html / md は既定が Emacs)
           ("s" . dirvish-quicksort)      ; ソート切替メニュー (拡張子順・サイズ順など)
           ("H" . dirvish-history-jump)   ; 訪問履歴からジャンプ
           ("E" . my/open-externally-dwim)
@@ -128,12 +131,8 @@
   (require 'my-dired-view)
   ;; 拡張子ごとの開き方。dirvish-find-entry-hook は dired--find-file を :override
   ;; している経路なので、RET / l / クリック / パンくず / subtree を1箇所でまかなう。
+  ;; html / md は振り分けず Emacs で開く。ブラウザへは W で送る (my-open-browser.el)。
   (require 'my-dired-open)
-  ;; md を確実にブラウザへ渡すためにブラウザを名指しする。macOS の open は
-  ;; file:// URL を「拡張子の既定アプリ」で開くので、名指ししないと .md は
-  ;; エディタに吸われる (.html は既定がブラウザなのでたまたま動く)。
-  ;; 既定ブラウザを変えたらここも変える。機種ごとに違うなら ~/.emacs.local-inits へ。
-  (when darwin-p (setq my/dired-open-browser-app "Vivaldi"))
   (add-hook 'dirvish-find-entry-hook #'my/dired-open-dispatch)
   ;; マウス操作 (ダブルクリック / 戻る・進む / 右クリックメニュー)。
   ;; dirvish の履歴と quick-access を使うのでこの位置で読む。

@@ -84,17 +84,21 @@
          ("C-c /" . web-mode-element-close)
          ("C-c a" . web-mode-element-beginning)
          ("C-c e" . web-mode-element-end)
-         ("C-c i" . web-mode-element-insert)))
-  :config
-  (with-eval-after-load 'web-mode
-    (require 'smartrep)
-    (smartrep-define-key
-        web-mode-map "C-c"
-      '(("n" . web-mode-element-next)
-        ("p" . web-mode-element-previous)
-        ("a" . web-mode-element-beginning)
-        ("e" . web-mode-element-end)
-        )))
+         ("C-c i" . web-mode-element-insert)
+         ("C-c n" . web-mode-element-next)
+         ("C-c p" . web-mode-element-previous)))
+  ;; 要素の移動は C-c のあと n / p / a / e の連打で続ける (repeat-mode、05_editing.el)。
+  ;; 以前は smartrep で書いていたが、smartrep は入っておらず web-mode を読んだ時点で
+  ;; エラーになっていた (.html を Emacs で開けなかった。2026-11-28 に置き換え)。
+  ;; 連打の仕組みは repeat-mode に揃っているので、別パッケージを足して戻さない。
+  :defer-config
+  (defvar-keymap my/web-mode-element-repeat-map
+    :doc "web-mode の要素移動を n / p / a / e の連打で続けるための repeat-map。"
+    :repeat t
+    "n" #'web-mode-element-next
+    "p" #'web-mode-element-previous
+    "a" #'web-mode-element-beginning
+    "e" #'web-mode-element-end)
   )
 
 (leaf highlight-indent-guides
@@ -482,6 +486,8 @@
   :ensure t)
 
 (require 'my-defuns)
+;; ブラウザで開く (C-c b / dired の W / embark の u)。キーは各所で割り当てる
+(require 'my-open-browser)
 
 (provide '02_packages)
 

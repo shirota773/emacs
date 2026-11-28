@@ -16,13 +16,16 @@
 ;; 履歴ジャンプが**すべて 1 箇所を通る**。フックは (FILENAME FIND-FN) で呼ばれ、
 ;; 非 nil を返すと以降の処理を打ち切る。
 ;;
+;; html / md は振り分けない (Emacs で開く)。2026-11-28 まではクリックで Vivaldi に
+;; 送っていたが、編集したいときに毎回 v / C-u で打ち消すことになり使いにくかった。
+;; ブラウザで見たいときは W (dired) / C-c b / M-o u で送る (my-open-browser.el)。
+;;
 ;; 外部アプリの起動は `my/open-externally' (my-defuns.el) に任せる。OS 分岐・
 ;; TRAMP ガード・アプリ指定が実装済みで、review-notes.md §5 に「プラットフォーム
 ;; 分岐を再度散らかさない」という確定判断がある。ここで call-process を書かない。
 
 (require 'dired)
 (require 'dirvish)
-(require 'browse-url)
 
 (declare-function my/open-externally "my-defuns")
 
@@ -36,23 +39,6 @@
 足したもの。値をベタ書きせず dirvish の定数から組むので、上流が拡張子を足せば追随する。
 Emacs で開きたいときは `v' (`my/dired-open-in-emacs') か C-u を前置する。"
   :type '(repeat string)
-  :group 'dired)
-
-(defcustom my/dired-open-browser-exts '("html" "htm" "md" "markdown")
-  "ブラウザで開く拡張子。"
-  :type '(repeat string)
-  :group 'dired)
-
-(defcustom my/dired-open-browser-app nil
-  "ブラウザで開くときに名指しするアプリ。nil なら OS の既定アプリに委ねる。
-
-**nil のままだと md はブラウザで開かない。** macOS の `open' は file:// URL を
-「拡張子の既定アプリ」で開く仕様で、.html はたまたま既定がブラウザなので動くが、
-.md は既定がエディタなので Emacs やテキストエディタに吸われる。
-確実にブラウザへ渡すにはブラウザを名指しするしかない。
-
-値は `my/open-externally' の APP に渡す (macOS はアプリ名、Windows は実行ファイル名)。"
-  :type '(choice (const :tag "OS の既定アプリに委ねる" nil) string)
   :group 'dired)
 
 (defvar my/dired-open--inhibit nil
@@ -75,20 +61,13 @@ Emacs で開きたいときは `v' (`my/dired-open-in-emacs') か C-u を前置�
      ;; エスケープハッチ。v からと C-u 前置から
      (my/dired-open--inhibit nil)
      (current-prefix-arg nil)
-     ((member ext my/dired-open-browser-exts)
-      ;; ブラウザを名指しできるならそちら。browse-url-of-file は macOS では
-      ;; open "file://..." になり、拡張子の既定アプリに落ちてしまう
-      (if my/dired-open-browser-app
-          (my/open-externally file my/dired-open-browser-app)
-        (browse-url-of-file (expand-file-name file)))
-      t)
      ((member ext my/dired-open-external-exts)
       (my/open-externally file)
       t))))
 
 (defun my/dired-open-in-emacs ()
   "ポイント下のファイルを、振り分けを無視して Emacs で開く。
-md を編集したい、画像を image-mode で見たい、といったとき用。
+画像を image-mode で見たい、PDF を doc-view で見たい、といったとき用。
 C-u を前置した RET / クリックでも同じことができる。"
   (interactive)
   (let ((my/dired-open--inhibit t))

@@ -345,6 +345,14 @@
   ▶ で展開、中クリックで新しいタブ、Alt+クリックでマーク、サイドボタンで戻る/進む
 - **拡張子ごとの開き先** — 動画・画像・PDF・Office は OS 既定アプリ、
   html/md は Vivaldi、それ以外は Emacs。打ち消しは `v` と C-u 前置
+  - **2026-11-28 に変更: html / md もクリックで Emacs に開く。** 実運用での評価が
+    「最悪」だった。既定を Emacs にし、ブラウザは自分で選んで送る側に回した:
+    dired の `W` と右クリック「ブラウザで開く」、バッファからは `C-c b`、
+    find-file などの候補からは embark の `M-o u` (実体は `my-open-browser.el`)。
+    html は web-mode (ソース) で開く。eww で描画して読む案は採らなかった
+  - 同時に分かったこと: web-mode の設定が、導入されていない smartrep を
+    require しており、**.html を Emacs で開くとエラーで web-mode が読めない状態だった**
+    (クリックがブラウザに逃がしていたので表に出ていなかった)。連打は repeat-mode に置き換え
 
 **今後、実運用で不足している機能と使いづらい点を洗い出してフィードバックする予定。**
 それを受けて仕様を変える前提なので、ここに挙げた挙動は「決まったこと」ではない。
@@ -373,8 +381,8 @@ OS のファイラに戻りたくなる場面が残っていないか / 誤爆�
 - `markdown-enable-wiki-links` を有効にし Obsidian の `[[...]]` を辿れるようにした
 - xwidget 側の CSS は `my/markdown-preview-css`。`prefers-color-scheme` で明暗
   両対応にしてあるのは、xwidget が OS のテーマに従い Emacs のテーマを見ないため
-- **dired からクリックしたときの開き先は変えていない** (.md はブラウザのまま)。
-  上の 3 手段を使ってみてから決める。変えるなら `my/dired-open-browser-exts`
+- dired からクリックしたときの .md の開き先は、2026-11-28 に Emacs (gfm-mode) へ
+  変えた (§7 の「拡張子ごとの開き先」)。ブラウザへは `C-c b` / dired の `W`
 - 02_packages.el の `display-fill-column-indicator-mode` は markdown から**外した**。
   markdown-mode 導入で初めて生きたが、散文を 70 桁で folding する運用はしておらず
   (`visual-line-mode` で折り返す)、線が何の位置を指すのか分からないだけだった

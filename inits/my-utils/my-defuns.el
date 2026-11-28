@@ -75,16 +75,20 @@ dired ならポイント下のファイル、そうでなければ訪問中の�
       (dired-get-filename nil t)
     buffer-file-name))
 
-(defun my/open-externally--open-current (app)
-  "現在の対象を APP (nil なら既定アプリ) で開く。
-既定アプリはディスク上の内容を読むため、未保存の変更があれば先に保存を尋ねる。"
+(defun my/open-externally--current-file ()
+  "外部で開く現在の対象を返す。決まらなければ `user-error'。
+外部のアプリはディスク上の内容を読むため、未保存の変更があれば先に保存を尋ねる。"
   (let ((file (or (my/open-externally--target)
                   (user-error "このバッファはファイルを訪問していません"))))
     (when (and (equal file buffer-file-name)
                (buffer-modified-p)
                (y-or-n-p "未保存の変更があります。保存してから開きますか? "))
       (save-buffer))
-    (my/open-externally file app)))
+    file))
+
+(defun my/open-externally--open-current (app)
+  "現在の対象を APP (nil なら既定アプリ) で開く。"
+  (my/open-externally (my/open-externally--current-file) app))
 
 (defun my/open-externally-dwim ()
   "現在の対象を OS 既定のアプリケーションで開く。

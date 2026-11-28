@@ -255,6 +255,9 @@ CLICK はマウスイベント。`context-menu-functions' に入れて使う。"
           `(menu-item "このアプリで開く" ,(my/dired--apps-menu file)))
         (define-key-after menu [my-dired-open-default]
           '(menu-item "OS 既定のアプリで開く" my/open-externally-dwim))
+        (unless (file-directory-p file)
+          (define-key-after menu [my-dired-open-browser]
+            '(menu-item "ブラウザで開く" my/open-in-browser-dwim)))
         (define-key-after menu [my-dired-reveal]
           '(menu-item "OS のファイラで表示" my/reveal-in-file-manager))
         (define-key-after menu [my-dired-new-tab]

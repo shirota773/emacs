@@ -137,6 +137,10 @@
   ;; a: アプリを選んで開く (md をブラウザや専用ビューアーで見る等)。
   ;; 既定アプリで開くだけなら embark 標準の x (embark-open-externally) がある。
   ;; 実体は my-defuns.el の my/embark-open-with-app。
-  (define-key embark-file-map (kbd "a") #'my/embark-open-with-app))
+  (define-key embark-file-map (kbd "a") #'my/embark-open-with-app)
+  ;; u: ブラウザで開く。find-file の候補を選んだその場でブラウザへ送る用。
+  ;; b は byte-compile-file、W は embark-save-relative-path で埋まっている (実測)。
+  ;; 実体は my-open-browser.el の my/open-in-browser。
+  (define-key embark-file-map (kbd "u") #'my/open-in-browser))
 
 (provide '02_completion)

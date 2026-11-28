@@ -3,9 +3,10 @@
 ;;; Commentary:
 ;; ★ 試用中 (2026-08-10 導入)。定着しなければ丸ごと削除してよい。
 ;;
-;; これまで .md は Emacs に持ち込まず dired から Vivaldi に投げていた
-;; (`my/dired-open-browser-exts')。Emacs 内で読めるようにするのがこのファイルの
-;; 目的で、閲覧手段を 3 つ併置する。トレードオフが逆なのでどれかには寄せない。
+;; これまで .md は Emacs に持ち込まず dired から Vivaldi に投げていた。
+;; Emacs 内で読めるようにするのがこのファイルの目的で、閲覧手段を 3 つ併置する。
+;; 2026-11-28 から dired のクリックでも .md は Emacs に開く (my-dired-open.el)。
+;; ファイルそのものをブラウザに送るのは C-c b (my-open-browser.el)。トレードオフが逆なのでどれかには寄せない。
 ;;
 ;;   C-c C-v   `my/markdown-view-toggle'      記法を隠したテキスト表示。外部プロセス
 ;;                                            無しで即座に開く。TRAMP 越しでも動く

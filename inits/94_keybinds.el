@@ -64,6 +64,9 @@
  ;; 同じ対象を OS のファイラ (Finder / エクスプローラー) で選択状態にして表示する。
  ;; 「開く」の C-c o に対して「置き場所を見せる」側。
  ("C-c O"   . my/reveal-in-file-manager)
+ ;; 同じ対象をブラウザで開く。html / md は Emacs で開くのが既定なので、
+ ;; ブラウザで見たいときはここから送る。実体は my-open-browser.el。
+ ("C-c b"   . my/open-in-browser-dwim)
  ("C-c c"   . org-capture)
  ("C-c a"   . org-agenda)
  ("C-o"     . other-window)
