@@ -195,21 +195,32 @@ idle timer にするのは、コマンドが終わって再表示まで済んだ
   ;; 表の桁揃えと横並びは、ウィンドウの大きさが確定してから組む
   (my/markdown-view--relayout-soon))
 
+(defun my/markdown-unscale-headers ()
+  "今のバッファでだけ、見出しの拡大 (`markdown-header-scaling') を打ち消す。
+
+`face-remap-add-relative' に `default' の高さを**絶対値**で渡すのが要点。
+`:height 1.0' は相対指定で親に乗算されるため、1.4 倍の見出しを打ち消せない。
+同じバッファで何度呼んでも重ねない (ミニバッファのバッファは使い回される)。"
+  (let ((h (face-attribute 'default :height nil t)))
+    (dolist (n (number-sequence 1 6))
+      (let ((face (intern (format "markdown-header-face-%d" n))))
+        (when (and (facep face) (not (assq face face-remapping-alist)))
+          (face-remap-add-relative face `(:height ,h)))))))
+
 (defun my/markdown-edit-setup ()
   "編集モードの表示を整える。
 
 見出しの拡大 (`markdown-header-scaling') を編集中だけ打ち消す。**狭いウィンドウ
 では拡大したぶんだけ見出しが余計に折り返され**、`## 塊ごとに並べる' が 3 行に
-割れて読めなくなる。読むときは大きいほうがよいので、閲覧モードでは拡大したまま。
-
-`face-remap-add-relative' に `default' の高さを**絶対値**で渡すのが要点。
-`:height 1.0' は相対指定で親に乗算されるため、1.4 倍の見出しを打ち消せない。"
+割れて読めなくなる。読むときは大きいほうがよいので、閲覧モードでは拡大したまま。"
   (unless (derived-mode-p 'markdown-view-mode 'gfm-view-mode)
-    (let ((h (face-attribute 'default :height nil t)))
-      (dolist (n (number-sequence 1 6))
-        (let ((face (intern (format "markdown-header-face-%d" n))))
-          (when (facep face)
-            (face-remap-add-relative face `(:height ,h))))))))
+    (my/markdown-unscale-headers)))
+
+;; ミニバッファでも見出しを拡大しない。swiper (C-s) は行を face 付きのまま候補に
+;; 写すので、`# 見出し' の行が 2 倍の高さで候補一覧に出て一覧が崩れる。face-remap
+;; はバッファごとなので、元バッファ (編集モード) の打ち消しはミニバッファに効かない。
+;; 閲覧モードの行も同じく拡大されて写るので、モードによらず打ち消す
+(add-hook 'minibuffer-setup-hook #'my/markdown-unscale-headers)
 
 (defun my/markdown-view-toggle-variable-pitch ()
   "閲覧中にプロポーショナル表示を切り替える。既定値は
