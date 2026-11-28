@@ -154,6 +154,36 @@ layout = タブ bookmark の別名保存 (命名: タブ名/レイアウト名)
   (bufferlo-mode 1)
   (advice-add 'project-switch-project :around #'my/project-switch-advice))
 
+;; 全バッファタブ (2026-11-28)
+;; 起動時に Bookmark List を出していた最初のタブは使っていなかったので、
+;; bufferlo のタブローカル絞り込みを外し、全タブのバッファを扱うタブにする。
+;; 名前は my/startup-screen (01_setup.el) が起動時に付ける。判定はタブ名で行う。
+;; C-j (bufferlo-switch-to-buffer)・consult の Local Buffers・buffer-predicate は
+;; すべて `bufferlo-buffer-list' を経由するので、そこだけ差し替えれば揃う。
+(defconst my/all-buffers-tab-name "all"
+  "全タブのバッファを扱うタブの名前。このタブでは bufferlo の絞り込みが効かない。")
+
+(defun my/all-buffers-tab-p (&optional frame)
+  "FRAME の現在のタブが全バッファタブなら non-nil。"
+  (equal (alist-get 'name (tab-bar--current-tab-find nil frame))
+         my/all-buffers-tab-name))
+
+(defun my/bufferlo-buffer-list-in-all-tab (orig-fn &optional frame tabnum include-hidden)
+  "全バッファタブにいるとき `bufferlo-buffer-list' (ORIG-FN) を全バッファにする。
+TABNUM を指定した問い合わせ (他タブのバッファ検索) は元の関数に任せる。
+INCLUDE-HIDDEN が nil なら `bufferlo-hidden-buffers' に当たるものは除く。"
+  (if (not (and (null tabnum) (my/all-buffers-tab-p frame)))
+      (funcall orig-fn frame tabnum include-hidden)
+    (let ((buffers (buffer-list frame))
+          (hidden (mapconcat (lambda (re) (concat "\\(?:" re "\\)"))
+                             (cons "a^" bufferlo-hidden-buffers) "\\|")))
+      (if include-hidden
+          buffers
+        (seq-remove (lambda (b) (string-match-p hidden (buffer-name b)))
+                    buffers)))))
+
+(advice-add 'bufferlo-buffer-list :around #'my/bufferlo-buffer-list-in-all-tab)
+
 ;; consult-buffer (C-;) の先頭にタブローカルバッファのソースを足す
 (with-eval-after-load 'consult
   (defvar my/consult--source-local-buffers

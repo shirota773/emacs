@@ -248,7 +248,14 @@ window-setup-hook で走る。"
   (switch-to-buffer "*Bookmark List*")
   (delete-other-windows))
 
+(defun my/startup-name-all-buffers-tab ()
+  "起動時の最初のタブを全バッファタブにする (名前で判定、04_bufferlo.el)。"
+  (when (and (bound-and-true-p tab-bar-mode)
+             (boundp 'my/all-buffers-tab-name))
+    (tab-bar-rename-tab my/all-buffers-tab-name)))
+
 (add-hook 'emacs-startup-hook #'my/startup-screen)
+(add-hook 'emacs-startup-hook #'my/startup-name-all-buffers-tab)
 
 (provide '01_setup)
 ;;; 01_setup.el ends here
