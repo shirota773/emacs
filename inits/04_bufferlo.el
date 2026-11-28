@@ -21,6 +21,9 @@
   ;; 1 (2タブ以上で表示) は復元経路で tab-bar-lines の再計算が漏れると
   ;; 非表示のままになる (emacs-mac で確認済み)。常時表示に固定する。
   (tab-bar-show . t)
+  ;; 既定の先頭にある tab-bar-format-history (履歴の < > ボタン) を外す。
+  ;; 使う場面が無く、戻る/進むは M-w / M-s M-w (94_keybinds.el) で足りる。
+  (tab-bar-format . '(tab-bar-format-tabs tab-bar-separator tab-bar-format-add-tab))
   :custom-face
   (tab-bar . '((t (:inherit default))))
   (tab-bar-tab . '((t (:foreground "yellow" :weight bold :box nil))))
