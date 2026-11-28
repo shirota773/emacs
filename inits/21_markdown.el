@@ -183,6 +183,15 @@ idle timer にするのは、コマンドが終わって再表示まで済んだ
   (cursor-intangible-mode 1)
   (when my/markdown-view-variable-pitch
     (variable-pitch-mode 1))
+  ;; 行番号は等幅のまま描く。`variable-pitch-mode' は `default' を
+  ;; `variable-pitch' に置き換え、`line-number' はそれを継ぐので、行番号まで
+  ;; プロポーショナルになる。すると桁埋めの空白と数字の幅が違い、行番号が
+  ;; 1 桁の行と 2 桁の行で本文の書き出しがずれて、9 行目と 10 行目をまたぐ
+  ;; 表の縦線が揃わない (2026-11-12、#10)。C-c p で後から切り替えても効く
+  ;; よう、variable-pitch の有無によらず当てる
+  (let ((family (face-attribute 'default :family nil t)))
+    (dolist (face '(line-number line-number-current-line))
+      (face-remap-add-relative face :family family)))
   (when (display-images-p)
     (markdown-display-inline-images))
   ;; hide-urls は font-lock の段階で効くので、モード起動後に変えたぶんを塗り直す
