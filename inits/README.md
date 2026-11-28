@@ -55,6 +55,23 @@ x86_64 プロセスからは開けず、arm64 プロセスからは開ける。*
 節番号は `2-1` 〜 `2-6` のまま (この README と `review-notes.md` の参照先を
 生かすため)。内訳はファイル冒頭の Commentary を参照。
 
+### Windows 実機の 2 回目の確認を受けた修正 — 2026-11-12
+
+PR #11 の実機確認 (2026-11-12) で残った 2 件。8 項目中ほかの 7 項目は確認済み。
+
+- 会社の Linux へ `/scp:` (= 既定のメソッド) で繋ぐとログインで止まる。`/sshx:` なら
+  繋がる。ssh / scp の login-args には `-t -t` が無く、pty を渡せない Windows では
+  リモートのシェルがプロンプトを出さない (32_tramp.el 2-1 節の原因A)。Windows では
+  `tramp-default-method` を "sshx" にした (2-8 節)。M-j / C-x C-d の候補も `/sshx:` になる。
+  sshx はインライン転送なので、下の scp の節 (2-7 節) は `/scp:` を明示したときだけ効く
+- Markdown の閲覧モードで表の縦線が揃わないのは、fixed-pitch ではなく行番号が原因だった。
+  `variable-pitch-mode` で行番号までプロポーショナルになり、行番号が 1 桁の行と 2 桁の行で
+  本文の書き出しがずれる (9 行目と 10 行目をまたぐ表で縦線がずれる)。閲覧モードでは
+  行番号の family を default に固定した (21_markdown.el)。mac の GUI で 9〜11 行目の縦線の
+  x が 66 / 74 px に割れていたのが、全行 78 px に揃うことを確認
+
+**Windows 実機では未確認**。mac の GUI と、`system-type` を windows-nt にした batch で確認済み。
+
 ### Windows 実機の確認結果を受けた修正 — 2026-11-11
 
 #9 / #10 の確認結果 (Windows 11 / Emacs 30.1 / TRAMP 2.8.2.4 / 会社の Linux へ `/sshx:`) から。
@@ -84,7 +101,8 @@ x86_64 プロセスからは開けず、arm64 プロセスからは開ける。*
   パスが割れる (#10)。リモートは手元に一時コピーを作ってから `my/open-externally` に
   渡し、`browse-url` を通さない。Windows でアプリを指定したときはパスを `"` で囲む
 - Markdown の閲覧モードで、日本語を含む表の縦線が行ごとにずれる (#10)。fixed-pitch が
-  Courier New に落ちていた。Windows では fixed-pitch を default と同じフォントにした (win.el)
+  Courier New に落ちていた。Windows では fixed-pitch を default と同じフォントにした (win.el)。
+  (実機確認で、縦線のずれの本当の原因は行番号と分かった。2026-11-12 の節を参照)
 
 **Windows 実機では未確認** (見た目と実接続)。mac の batch と疑似リモートで確認済み。
 

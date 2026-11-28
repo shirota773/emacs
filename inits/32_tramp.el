@@ -15,6 +15,7 @@
 ;;   2-5.   リモートバッファの git 情報 (ブランチ / 変更量) を遅延表示
 ;;   2-6.   リモートファイルは既定で read-only (view-mode) で開く
 ;;   2-7.   Windows のみ: scp メソッドでも、ある程度の大きさまでは今の接続で送る
+;;   2-8.   Windows のみ: 既定のメソッドを sshx にする
 ;;
 ;; さらに速くしたい場合は ~/.ssh/config に以下を追加 (接続の再利用):
 ;;   Host *
@@ -892,11 +893,12 @@ REQUIRE-MATCH は要求しない (embark が候補集合の外の文字列を流
 ;;   1. 真実を 1 箇所に寄せる。method を変えたいときに触る変数が増えない。
 ;;   2. consult-dir 本体の consult-dir--tramp-parse-config (consult-dir.el:201) も
 ;;      tramp-default-method を使っており、既定ソースと挙動が揃う。
-;;   3. これが決定的。2-1 節の Windows 向け login-args 上書きは
-;;      my/tramp-windows-workaround-methods (既定 '("ssh" "scp")) のメソッドにしか
-;;      登録されない。この環境の tramp-default-method は "scp" なので上書きが効く。
-;;      ここで method を固定値 (例えば "sshx") にすると 2-1 節の対象から外れ、
-;;      せっかく直したハングが候補経由の接続でだけ再発する。
+;;   3. Windows の既定は 2-8 節で "sshx" にしてある。sshx は自前で pty を取り
+;;      (-t -t)、ログインシェルを /bin/sh に置き換える (RemoteCommand) ので、
+;;      2-1 節の原因A・原因B のどちらにもかからない。既定に従っていれば、
+;;      候補から繋いでも C-x C-f で繋いでも同じメソッドになる。
+;;      ここで method を "ssh" / "scp" に固定すると、2-1 節の上書きが無いホストで
+;;      ハングする (2026-11-12 の実機確認で、会社の Linux へ /scp: が止まった)。
 ;;   固定したい場合は my/tramp-remote-default-method に文字列を入れる。その際は
 ;;   my/tramp-windows-workaround-methods にも同じ method を足すこと。
 ;;
@@ -955,10 +957,9 @@ setq するだけでよく再登録も再起動も要らない。"
   "自動生成分の候補に使う TRAMP method 名。
 nil (既定) なら `tramp-default-method' に従う。
 
-固定したいときだけ文字列を入れる。その場合は 2-1 節の
-`my/tramp-windows-workaround-methods' にも同じ method を足すこと。
-足さないと Windows 向けの login-args 上書きが効かず、
-この候補から繋いだときだけ ssh がハングする。
+固定したいときだけ文字列を入れる。\"ssh\" / \"scp\" に固定する場合は、
+Windows ではホストごとに 2-1 節の上書きが要る。無いホストはログインで
+止まる。\"sshx\" なら要らない (2-8 節)。
 
 ~/.emacs.local-inits/NN_*.el 側での設定例:
 
@@ -1367,8 +1368,10 @@ file-exists-p の追加コストは無視できる。find-file がここに来�
 ;;   (tramp-sh.el の `tramp-method-out-of-band-p' と
 ;;   `tramp-do-copy-or-rename-file-out-of-band')。Windows の OpenSSH は
 ;;   ControlMaster が使えないので、scp 1 本ごとに ssh のログインからやり直す。
-;;   この環境の `tramp-default-method' は "scp" で、2-2 節・2-3 節の補完候補も
-;;   /scp:host: で作るので、ふつうに開くと必ずこの経路になる。
+;;   この節を書いた時点の `tramp-default-method' は "scp" で、2-2 節・2-3 節の
+;;   補完候補も /scp:host: で作っていた。2026-11-12 からは 2-8 節で既定を
+;;   "sshx" (インライン転送) にしたので、この節が効くのは /scp: を明示して
+;;   開いたときだけ。
 ;;
 ;; 対処: 上限を上げ、それ以下は張ってある接続のまま base64 (+ gzip) で送る
 ;;   「インライン転送」にする。疑似リモート (mock メソッド、1 往復 30ms を足した
@@ -1393,6 +1396,36 @@ file-exists-p の追加コストは無視できる。find-file がここに来�
   ;; defcustom は tramp-sh.el にある。読み込み後に上書きする
   (with-eval-after-load 'tramp-sh
     (setq tramp-copy-size-limit my/tramp-windows-copy-size-limit)))
+
+;; -----------------------------------------------------------------------------
+;; 2-8. Windows のみ: 既定のメソッドを sshx にする
+;;
+;; 症状: Windows から /scp:host: (= 既定のメソッド) で会社の Linux へ繋ぐと、
+;;   ログインで止まって返らない。最後は "Tramp failed to connect"。/sshx: なら
+;;   繋がる (2026-11-12、PR #11 の実機確認)。M-j や C-x C-d の候補は既定の
+;;   メソッドで作るので、それを選ぶだけで固まる。
+;;
+;; 原因: 2-1 節の原因A と同じ。ssh / scp の login-args には -t -t が無く、
+;;   pty を渡せない Windows ではリモートのシェルがプロンプトを出さない。
+;;   sshx は login-args に -t -t と RemoteCommand="/bin/sh -l" を持つので、
+;;   pty が取れ、凝ったログインシェル (原因B) も通らない。
+;;
+;; 2-1 節のホスト単位の上書きで済ませない理由: 対象のホストを全部知っている
+;;   必要があり、知らないホストに繋ぐたびに固まる。既定を変えればどのホストでも
+;;   最初から繋がる。sshx はインライン転送なので、2-7 節の scp の問題も起きない。
+;;
+;; macOS は pty が使えるので変えない。~/.emacs.local-inits/ 側で setq すれば
+;; 上書きできる (こちらより後に読まれる)。
+;;
+;; 切り替える前に繋いだ /scp: の接続は、2-3 節の補完候補に残る。要らなければ
+;; M-x my/tramp-forget-cached-connections で消す。
+
+(defconst my/tramp-windows-default-method "sshx"
+  "Windows で使う `tramp-default-method'。")
+
+(when (eq system-type 'windows-nt)
+  (with-eval-after-load 'tramp
+    (setq tramp-default-method my/tramp-windows-default-method)))
 
 (provide '32_tramp)
 ;;; 32_tramp.el ends here
